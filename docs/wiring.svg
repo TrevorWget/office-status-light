@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="720" viewBox="0 0 1100 720" font-family="DejaVu Sans, Arial, sans-serif" font-size="14">
+  <rect width="1100" height="720" fill="#ffffff"/>
+  <text x="24" y="34" font-size="20" font-weight="bold">IT Ops door status light: wiring (starter)</text>
+  <text x="24" y="56" fill="#555">ESP32-C3 SuperMini shown. Same GPIO numbers are used on the ESP32-S3 DevKitC-1. Buttons are optional.</text>
+
+  <!-- power -->
+  <rect x="24" y="270" width="120" height="70" rx="8" fill="#eeeeee" stroke="#333" stroke-width="2"/>
+  <text x="84" y="300" text-anchor="middle">USB-C 5V</text>
+  <text x="84" y="320" text-anchor="middle">wall adapter</text>
+  <line x1="144" y1="305" x2="230" y2="305" stroke="#333" stroke-width="4"/>
+  <text x="187" y="296" text-anchor="middle" font-size="12">USB-C cable</text>
+
+  <!-- ESP32 -->
+  <rect x="230" y="120" width="200" height="470" rx="10" fill="#1f4f8f" stroke="#0d2a52" stroke-width="2"/>
+  <rect x="290" y="106" width="80" height="22" rx="4" fill="#bbbbbb" stroke="#333"/>
+  <text x="330" y="122" text-anchor="middle" font-size="12">USB-C</text>
+  <text x="330" y="340" text-anchor="middle" fill="#ffffff" font-size="17" font-weight="bold">ESP32-C3</text>
+  <text x="330" y="362" text-anchor="middle" fill="#ffffff">SuperMini</text>
+  <g font-size="13" fill="#ffffff" text-anchor="end">
+    <text x="420" y="165">5V</text><text x="420" y="205">GND</text><text x="420" y="245">GPIO4</text>
+    <text x="420" y="440">GPIO5</text><text x="420" y="485">GPIO6</text><text x="420" y="530">GPIO7</text>
+  </g>
+  <g fill="#dddddd">
+    <rect x="426" y="157" width="10" height="10"/><rect x="426" y="197" width="10" height="10"/><rect x="426" y="237" width="10" height="10"/>
+    <rect x="426" y="432" width="10" height="10"/><rect x="426" y="477" width="10" height="10"/><rect x="426" y="522" width="10" height="10"/>
+  </g>
+
+  <!-- LED groups -->
+  <text x="800" y="104" text-anchor="middle" font-weight="bold">WS2812B LEDs: 3 total, 1 per person</text>
+  <g fill="#2b2b2b">
+    <rect x="700" y="120" width="250" height="56" rx="6"/>
+    <rect x="700" y="196" width="250" height="56" rx="6"/>
+    <rect x="700" y="272" width="250" height="56" rx="6"/>
+  </g>
+  <g fill="#dddddd">
+    <circle cx="835" cy="148" r="13"/>
+    <circle cx="835" cy="224" r="13"/>
+    <circle cx="835" cy="300" r="13"/>
+  </g>
+  <g fill="#ffffff" font-size="13">
+    <text x="710" y="153">Person 1</text><text x="710" y="229">Person 2</text><text x="710" y="305">Person 3</text>
+  </g>
+  <!-- chain links DOUT -> DIN -->
+  <path d="M950,148 C975,148 975,224 950,224" fill="none" stroke="#1a8f1a" stroke-width="2.5"/>
+  <path d="M950,224 C975,224 975,300 950,300" fill="none" stroke="#1a8f1a" stroke-width="2.5"/>
+  <text x="985" y="228" font-size="11" fill="#1a8f1a">DOUT</text>
+  <text x="985" y="242" font-size="11" fill="#1a8f1a">to DIN</text>
+  <text x="825" y="350" text-anchor="middle" font-size="12" fill="#555">Top to bottom = person 0, 1, 2 (firmware order)</text>
+
+  <!-- 5V -->
+  <polyline points="436,162 640,162" fill="none" stroke="#d02020" stroke-width="3"/>
+  <polyline points="640,162 640,132 700,132" fill="none" stroke="#d02020" stroke-width="3"/>
+  <polyline points="640,162 640,208 700,208" fill="none" stroke="#d02020" stroke-width="3"/>
+  <polyline points="640,208 640,284 700,284" fill="none" stroke="#d02020" stroke-width="3"/>
+  <text x="520" y="155" fill="#d02020" font-size="12">5V (red)</text>
+
+  <!-- GND -->
+  <polyline points="436,202 665,202" fill="none" stroke="#111111" stroke-width="3"/>
+  <polyline points="665,165 700,165" fill="none" stroke="#111111" stroke-width="3"/>
+  <polyline points="665,165 665,316" fill="none" stroke="#111111" stroke-width="3"/>
+  <polyline points="665,241 700,241" fill="none" stroke="#111111" stroke-width="3"/>
+  <polyline points="665,316 700,316" fill="none" stroke="#111111" stroke-width="3"/>
+  <text x="520" y="196" font-size="12">GND (black)</text>
+
+  <!-- DATA -->
+  <line x1="436" y1="242" x2="500" y2="242" stroke="#1a8f1a" stroke-width="3"/>
+  <rect x="500" y="233" width="54" height="18" fill="#e8d8a0" stroke="#333"/>
+  <text x="527" y="247" text-anchor="middle" font-size="11">330 Ω</text>
+  <polyline points="554,242 600,242 600,148 700,148" fill="none" stroke="#1a8f1a" stroke-width="3"/>
+  <text x="470" y="226" fill="#1a8f1a" font-size="12">DATA to DIN (top group)</text>
+
+  <!-- buttons -->
+  <text x="700" y="405" font-weight="bold">Optional buttons (6x6 mm tactile, back cover)</text>
+  <g>
+    <rect x="720" y="420" width="100" height="34" rx="4" fill="#f4f4f4" stroke="#333" stroke-width="2"/>
+    <text x="770" y="442" text-anchor="middle">SW1 Person 1</text>
+    <rect x="720" y="466" width="100" height="34" rx="4" fill="#f4f4f4" stroke="#333" stroke-width="2"/>
+    <text x="770" y="488" text-anchor="middle">SW2 Person 2</text>
+    <rect x="720" y="512" width="100" height="34" rx="4" fill="#f4f4f4" stroke="#333" stroke-width="2"/>
+    <text x="770" y="534" text-anchor="middle">SW3 Person 3</text>
+  </g>
+  <polyline points="436,437 720,437" fill="none" stroke="#d08000" stroke-width="3"/>
+  <polyline points="436,482 690,482 690,483 720,483" fill="none" stroke="#d08000" stroke-width="3"/>
+  <polyline points="436,527 720,529" fill="none" stroke="#d08000" stroke-width="3"/>
+  <g fill="none" stroke="#111111" stroke-width="2" stroke-dasharray="6,4">
+    <polyline points="820,437 900,437 900,560 665,560 665,316"/>
+    <line x1="820" y1="483" x2="900" y2="483"/>
+    <line x1="820" y1="529" x2="900" y2="529"/>
+  </g>
+  <text x="560" y="585" font-size="12">Dashed: other side of each button goes to GND. Firmware uses internal pull-ups.</text>
+
+  <text x="24" y="640" font-size="12" fill="#555">Optional: 470-1000 µF capacitor across 5V and GND at the first LED's input.</text>
+  <text x="24" y="660" font-size="12" fill="#555">The ESP32 drives data at 3.3 V logic; the series resistor protects the first LED. Keep the data wire short (under ~15 cm).</text>
+  <text x="24" y="680" font-size="12" fill="#555">If the LEDs flicker or show wrong colours, add a 74AHCT125 level shifter on the data line.</text>
+  <text x="24" y="700" font-size="12" fill="#555">Check the pin labels printed on your specific board before soldering; clones vary.</text>
+  <!-- wire hops where lines cross without connecting -->
+  <rect x="636" y="196" width="8" height="12" fill="#ffffff"/>
+  <path d="M640,196 A6,6 0 0 1 640,208" fill="none" stroke="#d02020" stroke-width="3"/>
+  <rect x="594" y="158" width="12" height="8" fill="#ffffff"/>
+  <path d="M594,162 A6,6 0 0 0 606,162" fill="none" stroke="#d02020" stroke-width="3"/>
+  <rect x="594" y="198" width="12" height="8" fill="#ffffff"/>
+  <path d="M594,202 A6,6 0 0 0 606,202" fill="none" stroke="#111111" stroke-width="3"/>
+</svg>

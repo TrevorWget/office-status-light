@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IT Ops Door Status</title>
+<style>
+  :root { color-scheme: light dark; --bg:#f4f5f7; --card:#fff; --fg:#1d1f23; --muted:#666; --line:#d9dce1; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#15171a; --card:#1f2226; --fg:#eceef1; --muted:#a0a6ae; --line:#34383e; } }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--fg); }
+  main { max-width: 560px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 1.3rem; margin: 8px 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 16px; font-size: .9rem; }
+  .bar { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom: 12px; }
+  button { font: inherit; border:1px solid var(--line); background:var(--card); color:var(--fg); border-radius:8px; padding:8px 12px; cursor:pointer; }
+  button:disabled { opacity:.5; cursor:default; }
+  #conn { font-weight:600; }
+  .person { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px; margin-bottom:12px; }
+  .person h2 { margin:0 0 8px; font-size:1.1rem; display:flex; align-items:center; gap:10px; }
+  .dot { width:22px; height:22px; border-radius:50%; border:2px solid var(--line); background:transparent; flex:none; }
+  .dot.s1 { background:#22b14c; border-color:#22b14c; }
+  .dot.s2 { background:#f2c200; border-color:#f2c200; }
+  .dot.s3 { background:#e0302a; border-color:#e0302a; }
+  .choices { display:grid; grid-template-columns: repeat(4, 1fr); gap:8px; }
+  .choices button { padding:12px 4px; font-weight:600; border-width:2px; }
+  .choices button.c1 { border-color:#22b14c; }
+  .choices button.c2 { border-color:#d9ad00; }
+  .choices button.c3 { border-color:#e0302a; }
+  .choices button[aria-pressed="true"] { outline: 3px solid var(--fg); outline-offset: 1px; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; margin-top: 4px; }
+  details { margin-top: 16px; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px 12px; }
+  details label { display:block; margin: 8px 0; }
+  details input[type=text] { font: inherit; width: 100%; padding:6px; }
+  #log { white-space: pre-wrap; font: 12px/1.4 ui-monospace, monospace; color: var(--muted); margin-top: 12px; max-height: 160px; overflow:auto; }
+  .warn { background:#fff4d6; color:#5a4200; border:1px solid #e6c768; padding:10px 12px; border-radius:8px; margin-bottom:12px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>IT Ops Door Status</h1>
+  <p class="sub">Bluetooth controller for the door status lights. Green = available, yellow = busy / ask first, red = do not disturb.</p>
+
+  <div id="unsupported" class="warn" hidden>
+    This browser doesn't support Web Bluetooth. Use Chrome or Edge on Windows, macOS, Linux, ChromeOS or Android.
+    If you opened this file directly and the Connect button does nothing, serve the folder locally instead:
+    <code>python -m http.server 8000</code>, then open <code>http://localhost:8000</code>.
+  </div>
+
+  <div class="bar">
+    <button id="connect">Connect</button>
+    <button id="disconnect" disabled>Disconnect</button>
+    <span id="conn">Not connected</span>
+  </div>
+
+  <div id="people"></div>
+
+  <div class="row">
+    <button class="bulk" data-v="1" disabled>All green</button>
+    <button class="bulk" data-v="0" disabled>All off</button>
+  </div>
+
+  <details>
+    <summary>Settings</summary>
+    <label>Names on this page (top to bottom, saved in this browser)
+      <input type="text" id="localNames" placeholder="Person 1, Person 2, Person 3">
+    </label>
+    <label>Brightness: <span id="bval">96</span>
+      <input type="range" id="bright" min="1" max="255" value="96" style="width:100%">
+    </label>
+    <label><input type="checkbox" id="btnDisable"> Disable the physical buttons on the door unit</label>
+    <button id="applyCfg" disabled>Send brightness / button setting</button>
+    <p class="sub" id="devNames"></p>
+  </details>
+
+  <div id="log"></div>
+</main>
+
+<script>
+"use strict";
+const SVC    = "7b1d0001-5c3a-4f0e-9a51-1d0d57a7c0de";
+const STATUS = "7b1d0002-5c3a-4f0e-9a51-1d0d57a7c0de";
+const NAMES  = "7b1d0003-5c3a-4f0e-9a51-1d0d57a7c0de";
+const CONFIG = "7b1d0004-5c3a-4f0e-9a51-1d0d57a7c0de";
+const LABELS = ["Off", "Green", "Yellow", "Red"];
+
+let device = null, chStatus = null, chConfig = null;
+let state = [0, 0, 0];
+
+const $ = (id) => document.getElementById(id);
+function log(msg) {
+  const t = new Date().toLocaleTimeString();
+  $("log").textContent = t + "  " + msg + "\n" + $("log").textContent;
+}
+
+function localNames() {
+  const saved = localStorage.getItem("itops.names");
+  const arr = (saved || "Person 1,Person 2,Person 3").split(/[,|]/).map(s => s.trim()).filter(Boolean);
+  while (arr.length < 3) arr.push("Person " + (arr.length + 1));
+  return arr.slice(0, 3);
+}
+
+function renderPeople() {
+  const names = localNames();
+  const root = $("people");
+  root.innerHTML = "";
+  names.forEach((name, i) => {
+    const div = document.createElement("div");
+    div.className = "person";
+    const h = document.createElement("h2");
+    const dot = document.createElement("span");
+    dot.className = "dot s" + state[i];
+    dot.id = "dot" + i;
+    h.append(dot, document.createTextNode(name));
+    const cur = document.createElement("span");
+    cur.style.cssText = "margin-left:auto;font-weight:400;font-size:.9rem;color:var(--muted)";
+    cur.id = "cur" + i;
+    cur.textContent = LABELS[state[i]];
+    h.append(cur);
+    div.append(h);
+    const ch = document.createElement("div");
+    ch.className = "choices";
+    [1, 2, 3, 0].forEach(v => {
+      const b = document.createElement("button");
+      b.textContent = LABELS[v];
+      b.className = "c" + v;
+      b.dataset.p = i; b.dataset.v = v;
+      b.disabled = !chStatus;
+      b.setAttribute("aria-pressed", state[i] === v ? "true" : "false");
+      b.onclick = () => setOne(i, v);
+      ch.append(b);
+    });
+    div.append(ch);
+    root.append(div);
+  });
+}
+
+function renderState() {
+  for (let i = 0; i < 3; i++) {
+    const dot = $("dot" + i); if (dot) dot.className = "dot s" + state[i];
+    const cur = $("cur" + i); if (cur) cur.textContent = LABELS[state[i]];
+  }
+  document.querySelectorAll(".choices button").forEach(b => {
+    b.setAttribute("aria-pressed", state[+b.dataset.p] === +b.dataset.v ? "true" : "false");
+  });
+}
+
+function setControls(connected) {
+  document.querySelectorAll(".choices button, .bulk, #applyCfg").forEach(b => b.disabled = !connected);
+  $("disconnect").disabled = !connected;
+  $("connect").disabled = connected;
+  $("conn").textContent = connected ? "Connected: " + (device.name || "ITOps-Status") : "Not connected";
+}
+
+function readState(dv) {
+  const s = [];
+  for (let i = 0; i < 3; i++) s.push(i < dv.byteLength ? dv.getUint8(i) : 0);
+  state = s;
+  renderState();
+}
+
+async function setOne(p, v) {
+  if (!chStatus) return;
+  try {
+    await chStatus.writeValueWithResponse(new Uint8Array([p, v]));
+    readState(await chStatus.readValue());
+    log(localNames()[p] + " -> " + LABELS[v]);
+  } catch (e) { log("Write failed: " + e.message); }
+}
+
+async function setAll(v) {
+  if (!chStatus) return;
+  try {
+    await chStatus.writeValueWithResponse(new Uint8Array([v, v, v]));
+    readState(await chStatus.readValue());
+    log("All -> " + LABELS[v]);
+  } catch (e) { log("Write failed: " + e.message); }
+}
+
+async function connect() {
+  try {
+    device = await navigator.bluetooth.requestDevice({
+      filters: [{ services: [SVC] }, { namePrefix: "ITOps" }],
+      optionalServices: [SVC]
+    });
+    device.addEventListener("gattserverdisconnected", onDisconnected);
+    $("conn").textContent = "Connecting...";
+    const server = await device.gatt.connect();
+    const svc = await server.getPrimaryService(SVC);
+    chStatus = await svc.getCharacteristic(STATUS);
+    readState(await chStatus.readValue());
+    try {
+      await chStatus.startNotifications();
+      chStatus.addEventListener("characteristicvaluechanged", ev => readState(ev.target.value));
+    } catch (e) { log("Notifications unavailable: " + e.message); }
+    try {
+      const chNames = await svc.getCharacteristic(NAMES);
+      const txt = new TextDecoder().decode(await chNames.readValue());
+      $("devNames").textContent = "Names stored on the device: " + txt.split("|").join(", ");
+    } catch (e) { /* optional */ }
+    try {
+      chConfig = await svc.getCharacteristic(CONFIG);
+      const c = await chConfig.readValue();
+      if (c.byteLength >= 1) { $("bright").value = c.getUint8(0); $("bval").textContent = c.getUint8(0); }
+      if (c.byteLength >= 2) $("btnDisable").checked = !!(c.getUint8(1) & 1);
+    } catch (e) { chConfig = null; }
+    setControls(true);
+    renderPeople();
+    log("Connected");
+  } catch (e) {
+    chStatus = null;
+    setControls(false);
+    log("Connect failed: " + e.message);
+  }
+}
+
+function onDisconnected() {
+  chStatus = null; chConfig = null;
+  setControls(false);
+  renderPeople();
+  log("Disconnected");
+}
+
+$("connect").onclick = connect;
+$("disconnect").onclick = () => { if (device && device.gatt.connected) device.gatt.disconnect(); };
+document.querySelectorAll(".bulk").forEach(b => b.onclick = () => setAll(+b.dataset.v));
+$("bright").oninput = () => $("bval").textContent = $("bright").value;
+$("applyCfg").onclick = async () => {
+  if (!chConfig) return log("Config characteristic not available");
+  try {
+    await chConfig.writeValueWithResponse(new Uint8Array([+$("bright").value, $("btnDisable").checked ? 1 : 0]));
+    log("Settings sent");
+  } catch (e) { log("Settings failed: " + e.message); }
+};
+$("localNames").value = localNames().join(", ");
+$("localNames").onchange = () => {
+  localStorage.setItem("itops.names", $("localNames").value);
+  renderPeople(); renderState(); setControls(!!chStatus);
+};
+
+if (!navigator.bluetooth) $("unsupported").hidden = false;
+renderPeople();
+setControls(false);
+</script>
+</body>
+</html>
